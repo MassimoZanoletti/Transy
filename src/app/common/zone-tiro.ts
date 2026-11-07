@@ -254,8 +254,7 @@ export function RiempimentoZona (z: TZonaTiro): string
 }
 
 
-// SVG delle zone per il PDF (disegnato su un canvas): forme o etichette, in due strati separati perché fra
-// i due va il campo in modalità "moltiplica"
+// SVG delle forme delle zone per il PDF (disegnato su un canvas)
 const Svg = (contenuto: string) =>
    `<svg xmlns="http://www.w3.org/2000/svg" width="${CAMPO_W}" height="${CAMPO_H}" viewBox="0 0 ${CAMPO_W} ${CAMPO_H}">${contenuto}</svg>`;
 
@@ -270,13 +269,29 @@ export function SvgForme (m: TMappaZone): string
 }
 
 
-export function SvgEtichette (m: TMappaZone): string
+// Etichette delle zone disegnate direttamente sul canvas (coordinate in pixel del campo, già scalate):
+// (non in un SVG: caricato come immagine, l'SVG non vede i font dell'app e Rubik non verrebbe usato)
+const FONT_ETICHETTE = "'Rubik Variable', Helvetica, Arial, sans-serif";
+
+function DisegnaEtichette (ctx: CanvasRenderingContext2D, m: TMappaZone): void
 {
-   const etichette = m.zone.filter(z => z.tentati > 0).map(z =>
-      `<text x="${z.etichetta.x}" y="${z.etichetta.y}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" fill="#111111" stroke="#ffffff" stroke-width="3" paint-order="stroke">${z.segnati}/${z.tentati}</text>` +
-      `<text x="${z.etichetta.x}" y="${z.etichetta.y + 16}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#111111" stroke="#ffffff" stroke-width="3" paint-order="stroke">${PercZona(z)}</text>`
-   ).join('');
-   return Svg(etichette);
+   ctx.textAlign = 'center';
+   ctx.textBaseline = 'alphabetic';
+   ctx.lineJoin = 'round';
+   ctx.lineWidth = 3;
+   ctx.strokeStyle = '#ffffff';
+   ctx.fillStyle = '#111111';
+   const scrivi = (testo: string, x: number, y: number, font: string) =>
+   {
+      ctx.font = font;
+      ctx.strokeText(testo, x, y); // contorno bianco sotto, come paint-order="stroke"
+      ctx.fillText(testo, x, y);
+   };
+   for (const z of m.zone.filter(z => z.tentati > 0))
+   {
+      scrivi(`${z.segnati}/${z.tentati}`, z.etichetta.x, z.etichetta.y, `bold 15px ${FONT_ETICHETTE}`);
+      scrivi(PercZona(z), z.etichetta.x, z.etichetta.y + 16, `13px ${FONT_ETICHETTE}`);
+   }
 }
 
 
@@ -296,13 +311,19 @@ export async function CanvasZone (m: TMappaZone,
       img.onerror = reject;
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
    });
-   const [forme, etichette] = await Promise.all([carica(SvgForme(m)), carica(SvgEtichette(m))]);
+   // il font va caricato prima di disegnare, altrimenti il canvas usa quello di riserva
+   const [forme] = await Promise.all([carica(SvgForme(m)),
+                                      document.fonts.load(`bold 15px ${FONT_ETICHETTE}`),
+                                      document.fonts.load(`13px ${FONT_ETICHETTE}`)]);
    // zone, poi il campo "moltiplicato" (il bianco lascia vedere le zone, le linee restano nere), poi le etichette
    ctx.drawImage(forme, 0, 0, canvas.width, canvas.height);
    ctx.globalCompositeOperation = 'multiply';
    ctx.drawImage(campo, 0, 0, canvas.width, canvas.height);
    ctx.globalCompositeOperation = 'source-over';
-   ctx.drawImage(etichette, 0, 0, canvas.width, canvas.height);
+   ctx.save();
+   ctx.scale(canvas.width / CAMPO_W, canvas.height / CAMPO_H);
+   DisegnaEtichette(ctx, m);
+   ctx.restore();
    return canvas;
 }
 

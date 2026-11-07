@@ -72,6 +72,7 @@ import {DatiAndamento, DisegnaAndamentoPdf, TMetricaAndamento} from "../../commo
 import {AndamentoCampionatoCompComponent} from "../../common/andamento-campionato-comp/andamento-campionato-comp.component";
 import {TestoTooltip, TooltipSvgDirective} from "../../common/tooltip-svg.directive";
 import {CreaTorta, PathFetta, PercFetta, PoligonoFetta, PuntoTorta, TFettaTorta, TTorta} from "../../common/torte-quarti";
+import {PreparaFontPdf} from "../../common/font-pdf";
 
 
 
@@ -693,7 +694,7 @@ export class StatCampionatoPageComponent implements OnInit
       const [{ default: jsPDF }, { default: autoTable }] = await Promise.all ([import ('jspdf'), import ('jspdf-autotable')]);
       const pdf = new jsPDF ('l', 'mm', 'a4');
       const pageWidth = 297;
-      const font = 'helvetica';
+      const font = await PreparaFontPdf(pdf);
       const nomeTeam = this.team.nome;
       const nomeCamp = this.champ.nome;
 

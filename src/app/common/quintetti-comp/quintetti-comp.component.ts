@@ -1,7 +1,6 @@
 import {Component, Input} from '@angular/core';
 import {ButtonModule} from 'primeng/button';
 import {TooltipModule} from 'primeng/tooltip';
-import {COLORE_LORO, COLORE_NOI} from "../grafico-differenza";
 import {
    GiocatoriOrdinati,
    MIN_POSSESSI_RATING,
@@ -12,6 +11,7 @@ import {
    NumQ,
    PlusMinusQuintetto,
    PossessiQuintetto,
+   RatingAffidabile,
    RatingQuintetto,
    TQuintettoStat
 } from "../quintetti";
@@ -56,16 +56,18 @@ export class QuintettiCompComponent
    public readonly PRIMI = 10;
    public tutti: boolean = false;
    public maxPm: number = 1;
-   public readonly coloreVantaggio = COLORE_NOI;
-   public readonly coloreSvantaggio = COLORE_LORO;
+   // barre del +/- verdi/rosse come i numeri accanto (.q-positivo / .q-negativo), non nei colori delle squadre
+   public readonly coloreVantaggio = '#77ff77';
+   public readonly coloreSvantaggio = '#ff6666';
    public readonly Giocatori = GiocatoriOrdinati;
    public readonly Minuti = MinutiQuintetto;
    public readonly Num = NumQ;
    public readonly Pm = PlusMinusQuintetto;
    public readonly Net = NetQuintetto;
    public readonly Rating = RatingQuintetto;
+   public readonly Affidabile = RatingAffidabile;
    public readonly tooltipPoss = this.Tooltip('Possessi stimati', 'Tiri dal campo tentati - rimbalzi offensivi + palle perse + 0,44 x liberi tentati, mentre il quintetto era in campo; media delle due squadre.');
-   public readonly tooltipRating = this.Tooltip('Per 100 possessi', `Punti fatti e subiti ogni 100 possessi e la loro differenza (Net). Mostrati solo con almeno ${MIN_POSSESSI_RATING} possessi: con meno sono poco significativi.`);
+   public readonly tooltipRating = this.Tooltip('Per 100 possessi', `Punti fatti e subiti ogni 100 possessi e la loro differenza (Net). In grigio con meno di ${MIN_POSSESSI_RATING} possessi: poco significativi.`);
 
 
    Visibili (): TQuintettoStat[]

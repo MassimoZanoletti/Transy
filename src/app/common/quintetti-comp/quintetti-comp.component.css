@@ -192,3 +192,8 @@
       width: 60px;
    }
 }
+
+/* valori per 100 possessi con pochi possessi (sotto MIN_POSSESSI_RATING): poco significativi */
+.q-incerto {
+   color: #7d8896;
+}

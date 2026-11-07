@@ -14,6 +14,7 @@ import {TContestoLive, TempoStr} from "../../../common/statistiche";
 import {InCampoInizioQuarto} from "../../../common/quintetti";
 import {PdfSaveService} from "../../../services/pdf-save.service";
 import { UnaAllaVolta } from '../../../common/una-alla-volta';
+import {PreparaFontPdf} from "../../../common/font-pdf";
 
 
 // Punto del grafico: x = punti della squadra, y = minuti di gioco trascorsi nel quarto
@@ -130,15 +131,20 @@ const PERSA_BORDO = '#7a4100';
 const ETICHETTA_ALTEZZA = 34;
 const ETICHETTA_RIENTRO = 20;
 
+const FONT_GRAFICI = "'Rubik Variable', 'Helvetica Neue', Helvetica, Arial, sans-serif";
+
 // chart.js e plugin caricati (e registrati) una sola volta, al primo grafico
 let chartJsPromise: Promise<typeof Chart> | null = null;
 
 function CaricaChartJs (): Promise<typeof Chart>
 {
-   chartJsPromise ??= Promise.all([import('chart.js'), import('chartjs-plugin-annotation'), import('chartjs-plugin-datalabels')])
+   // il font (Rubik, come l'app) va caricato prima: chart.js disegna su canvas e non aspetta i font
+   chartJsPromise ??= Promise.all([import('chart.js'), import('chartjs-plugin-annotation'), import('chartjs-plugin-datalabels'),
+                                   document.fonts.load(`14px ${FONT_GRAFICI}`).catch(() => [])])
       .then(([chartJs, annotation, datalabels]) =>
       {
          chartJs.Chart.register(...chartJs.registerables, annotation.default, datalabels.default);
+         chartJs.Chart.defaults.font.family = FONT_GRAFICI;
          return chartJs.Chart;
       });
    return chartJsPromise;
@@ -853,6 +859,7 @@ export class PlaybyplayCompComponent implements OnDestroy
          return;
       const [{ default: jsPDF }, ChartJs] = await Promise.all([import('jspdf'), CaricaChartJs()]);
       const pdf = new jsPDF('p', 'mm', 'a3');
+      const font = await PreparaFontPdf(pdf);
       const pageWidth = 297;
       const pageHeight = 420;
       const margin = 10;
@@ -878,7 +885,7 @@ export class PlaybyplayCompComponent implements OnDestroy
             // intestazione partita, quarto, punteggio e parziale
             let y = 10;
             pdf.setFontSize(16);
-            pdf.setFont('helvetica', 'bold');
+            pdf.setFont(font, 'bold');
             pdf.text(titleText, pageWidth / 2, y, { align: 'center' });
             y += 7;
             pdf.setFontSize(12);
@@ -889,14 +896,14 @@ export class PlaybyplayCompComponent implements OnDestroy
             y += 5;
             this.PdfRigaConScarto(pdf, `Parziale: ${this.GetQuartoParziale(quarto)}`, this.GetQuartoScartoParziale(quarto), pageWidth / 2, y);
             y += 5;
-            pdf.setFont('helvetica', 'normal');
+            pdf.setFont(font, 'normal');
             for (const inizio of this.GetQuartoInizio(quarto))
             {
                const righe: string[] = pdf.splitTextToSize(`${inizio.squadra}: ${inizio.giocatori}`, pageWidth - 2 * margin);
                pdf.text(righe, pageWidth / 2, y, { align: 'center' });
                y += 5 * righe.length;
             }
-            pdf.setFont('helvetica', 'bold');
+            pdf.setFont(font, 'bold');
 
             // grafico
             const canvas = document.createElement('canvas');

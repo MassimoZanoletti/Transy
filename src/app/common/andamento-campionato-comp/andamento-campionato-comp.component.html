@@ -14,6 +14,15 @@
                      [binary]="true"></p-checkbox>
          media delle ultime {{ MEDIA_MOBILE }} partite
       </label>
+      @if (!dati.barre)
+      {
+         <p-selectButton [options]="stili"
+                         [(ngModel)]="stile"
+                         (ngModelChange)="Prepara()"
+                         [allowEmpty]="false"
+                         optionLabel="label"
+                         optionValue="value"></p-selectButton>
+      }
    </div>
 
    <div class="ac-contenitore">
@@ -21,7 +30,7 @@
          <!-- griglia ed etichette dell'asse y -->
          @for (v of griglia; track v)
          {
-            <line [attr.x1]="ML" [attr.x2]="W - MR" [attr.y1]="Y(v)" [attr.y2]="Y(v)" [class]="(v === 0 && dati.barre) ? 'ac-zero' : 'ac-griglia'"/>
+            <line [attr.x1]="ML" [attr.x2]="W - MR" [attr.y1]="Y(v)" [attr.y2]="Y(v)" [class]="(v === 0) ? 'ac-zero' : 'ac-griglia'"/>
             <text [attr.x]="ML - 6" [attr.y]="Y(v) + 4" text-anchor="end" class="ac-asse">{{ Asse(v) }}</text>
          }
 
@@ -38,7 +47,7 @@
          @for (b of barre; track $index)
          {
             <rect [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h" rx="2"
-                  [attr.fill]="b.positiva ? coloreSopra : coloreSotto" [class.ac-barra-tenue]="mediaMobile"/>
+                  [attr.fill]="b.colore" [class.ac-barra-tenue]="mediaMobile"/>
          }
          @for (l of linee; track $index)
          {
@@ -46,7 +55,7 @@
          }
          @for (p of punti; track $index)
          {
-            <circle [attr.cx]="p.x" [attr.cy]="p.y" [attr.r]="mediaMobile ? 3.5 : 4.5" [attr.fill]="p.colore" class="ac-punto" [class.ac-punto-tenue]="mediaMobile"/>
+            <circle [attr.cx]="p.x" [attr.cy]="p.y" r="4" [attr.fill]="p.colore" class="ac-punto"/>
          }
 
          @if (hover)
@@ -82,7 +91,7 @@
             <span><span class="ac-quadratino" [style.background-color]="s.colore"></span>{{ s.nome }}</span>
          }
       }
-      @if (mediaMobile) { <span class="ac-nota">punti/barre: singola partita; linee: media delle ultime {{ MEDIA_MOBILE }}</span> }
+      @if (mediaMobile) { <span class="ac-nota">{{ (dati.barre || stile === 'barre') ? 'barre' : 'linea piena' }}: singola partita; tratteggio: media delle ultime {{ MEDIA_MOBILE }}</span> }
       <span class="ac-nota">V vinta, P persa</span>
    </div>
 }

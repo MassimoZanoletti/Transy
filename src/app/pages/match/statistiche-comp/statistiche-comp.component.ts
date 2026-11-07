@@ -27,6 +27,7 @@ import {ClutchCompComponent} from "../../../common/clutch-comp/clutch-comp.compo
 import {BaseDaGiocatori, CalcolaUsage, DisegnaUsagePdf, MIN_SECONDI_PARTITA, TabellaUsagePdf, TUsageSquadra} from "../../../common/usage";
 import {UsageCompComponent} from "../../../common/usage-comp/usage-comp.component";
 import {COLORE_LORO, COLORE_NOI_PDF} from "../../../common/grafico-differenza";
+import {PreparaFontPdf} from "../../../common/font-pdf";
 
 
 // Tab "Statistiche" della partita: stessa impostazione della pagina "Tabelle" di nebula (intestazione,
@@ -217,7 +218,7 @@ export class StatisticheCompComponent
       const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
       const pdf = new jsPDF('l', 'mm', 'a4');
       const pageWidth = 297;
-      const font = 'helvetica';
+      const font = await PreparaFontPdf(pdf);
       let y = 5;
 
       // intestazione

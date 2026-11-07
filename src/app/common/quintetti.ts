@@ -328,24 +328,35 @@ export function PossessiQuintetto (q: TInCampoStat): number
 }
 
 
-// Sotto questa soglia di possessi i valori per 100 possessi non si mostrano (troppo pochi per dire qualcosa)
-export const MIN_POSSESSI_RATING = 10;
+// Sotto questa soglia di possessi i valori per 100 possessi sono poco significativi: nella tabella dei
+// quintetti si mostrano in grigio, altrove (On/Off, coppie) non si mostrano
+export const MIN_POSSESSI_RATING = 7;
 
 
-// Punti ogni 100 possessi (fatti o subiti); null se i possessi sono troppo pochi
-export function RatingQuintetto (q: TInCampoStat,
-                                 punti: number): number | null
+// true se i possessi bastano per valori per 100 possessi significativi
+export function RatingAffidabile (q: TInCampoStat): boolean
 {
-   const poss = PossessiQuintetto(q);
-   return (poss >= MIN_POSSESSI_RATING) ? (100 * punti / poss) : null;
+   return PossessiQuintetto(q) >= MIN_POSSESSI_RATING;
 }
 
 
-// Net rating: punti fatti meno subiti ogni 100 possessi; null se i possessi sono troppo pochi
-export function NetQuintetto (q: TInCampoStat): number | null
+// Punti ogni 100 possessi (fatti o subiti); null se i possessi sono troppo pochi.
+// Con "sempre" si calcolano anche sotto soglia (null solo senza possessi).
+export function RatingQuintetto (q: TInCampoStat,
+                                 punti: number,
+                                 sempre: boolean = false): number | null
 {
-   const f = RatingQuintetto(q, q.noi.punti);
-   const s = RatingQuintetto(q, q.loro.punti);
+   const poss = PossessiQuintetto(q);
+   return ((poss >= MIN_POSSESSI_RATING) || (sempre && (poss > 0))) ? (100 * punti / poss) : null;
+}
+
+
+// Net rating: punti fatti meno subiti ogni 100 possessi; null se i possessi sono troppo pochi ("sempre": come sopra)
+export function NetQuintetto (q: TInCampoStat,
+                              sempre: boolean = false): number | null
+{
+   const f = RatingQuintetto(q, q.noi.punti, sempre);
+   const s = RatingQuintetto(q, q.loro.punti, sempre);
    return ((f !== null) && (s !== null)) ? f - s : null;
 }
 
@@ -398,7 +409,7 @@ export function TabellaQuintettiPdf (pdf: any,
 {
    const colore = (v: number | null) => ((v ?? 0) > 0) ? { textColor: [0, 140, 0], fontStyle: 'bold' }
                                       : ((v ?? 0) < 0) ? { textColor: [210, 0, 0], fontStyle: 'bold' } : {};
-   const net = NetQuintetto;
+   const grigio = { textColor: [140, 140, 140] };   // valori per 100 possessi sotto soglia
    autoTable(pdf, {
       startY,
       head: [['Quintetto', ...(conPartite ? ['Part'] : []), 'Min', 'Fatti', 'Subiti', '+/-', 'Poss', 'Fatti/100', 'Subiti/100', 'Net']],
@@ -408,8 +419,11 @@ export function TabellaQuintettiPdf (pdf: any,
          MinutiQuintetto(q), String(q.noi.punti), String(q.loro.punti),
          { content: NumQ(PlusMinusQuintetto(q), true), styles: colore(PlusMinusQuintetto(q)) },
          NumQ(Math.round(PossessiQuintetto(q))),
-         NumQ(RatingQuintetto(q, q.noi.punti)), NumQ(RatingQuintetto(q, q.loro.punti)),
-         { content: NumQ(net(q), true), styles: colore(net(q)) }
+         ...((ok: boolean) => [
+            { content: NumQ(RatingQuintetto(q, q.noi.punti, true)), styles: ok ? {} : grigio },
+            { content: NumQ(RatingQuintetto(q, q.loro.punti, true)), styles: ok ? {} : grigio },
+            { content: NumQ(NetQuintetto(q, true), true), styles: ok ? colore(NetQuintetto(q)) : grigio }
+         ])(RatingAffidabile(q))
       ]),
       styles:       { font, halign: 'right' },
       headStyles:   { fillColor: [255, 190, 0], textColor: [0, 0, 0], fontStyle: 'bold', fontSize: 9, cellPadding: 0.6, halign: 'center' },
@@ -423,7 +437,7 @@ export function TabellaQuintettiPdf (pdf: any,
    pdf.setFontSize(8);
    pdf.setFont(font, 'normal');
    pdf.setTextColor(90, 90, 90);
-   pdf.text(`Valori per 100 possessi solo con almeno ${MIN_POSSESSI_RATING} possessi stimati. Possessi = TdC tentati - rimb. offensivi + palle perse + 0,44 x liberi tentati (media delle due squadre).`, 5, y);
+   pdf.text(`Valori per 100 possessi in grigio con meno di ${MIN_POSSESSI_RATING} possessi stimati (poco significativi). Possessi = TdC tentati - rimb. offensivi + palle perse + 0,44 x liberi tentati (media delle due squadre).`, 5, y);
    pdf.setTextColor(0, 0, 0);
    return y;
 }

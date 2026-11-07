@@ -2,6 +2,7 @@ import {Component, Input} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {DropdownModule} from 'primeng/dropdown';
 import {CheckboxModule} from 'primeng/checkbox';
+import {SelectButtonModule} from 'primeng/selectbutton';
 import {
    DatiAndamento,
    MEDIA_MOBILE,
@@ -16,12 +17,22 @@ import {
 import {COLORE_LORO, COLORE_NOI} from "../grafico-differenza";
 
 
+// Media mobile: bianca tratteggiata; con più serie una versione molto chiara del colore di ciascuna, per distinguerle
+const COLORE_MEDIA = '#e2e8f0';
+
+function Schiarito (hex: string): string
+{
+   const c = [1, 3, 5].map(i => parseInt(hex.substring(i, i + 2), 16));
+   return '#' + c.map(v => Math.round(v + (255 - v) * 0.6).toString(16).padStart(2, '0')).join('');
+}
+
+
 // Grafico dell'andamento partita per partita (pagina "Statistiche campionato"): una metrica scelta dal
 // menu, con la media mobile facoltativa e il dettaglio della partita al passaggio del mouse/dito.
 @Component({
    selector:    'app-andamento-campionato-comp',
    standalone:  true,
-   imports:     [FormsModule, DropdownModule, CheckboxModule],
+   imports:     [FormsModule, DropdownModule, CheckboxModule, SelectButtonModule],
    templateUrl: './andamento-campionato-comp.component.html',
    styleUrl:    './andamento-campionato-comp.component.css'
 })
@@ -60,6 +71,9 @@ export class AndamentoCampionatoCompComponent
    public metrica: string = 'punti';
    public mediaMobile: boolean = true;
    public readonly MEDIA_MOBILE = MEDIA_MOBILE;
+   // come si disegna il valore della singola partita (la media mobile è sempre tratteggiata)
+   public stile: 'linea' | 'barre' = 'barre';
+   public readonly stili = [{ label: 'Linea', value: 'linea' }, { label: 'Barre', value: 'barre' }];
 
    // area del grafico nel viewBox
    public readonly W = 900;
@@ -75,7 +89,7 @@ export class AndamentoCampionatoCompComponent
    public griglia: number[] = [];
    public linee: { colore: string, d: string, media: boolean }[] = [];
    public punti: { colore: string, x: number, y: number }[] = [];
-   public barre: { x: number, y: number, w: number, h: number, positiva: boolean }[] = [];
+   public barre: { x: number, y: number, w: number, h: number, colore: string }[] = [];
    public ogniEtichetta = 1;
    public hover: { i: number, x: number, righe: string[], aDestra: boolean } | null = null;
    private scala = { min: 0, max: 10, passo: 5 };
@@ -110,18 +124,33 @@ export class AndamentoCampionatoCompComponent
          dati.serie[0].valori.forEach((v, i) =>
          {
             if ((v !== null) && (v !== 0))
-               this.barre.push({ x: this.X(i) - larghezza / 2, w: larghezza, y: Math.min(this.Y(0), this.Y(v)), h: Math.abs(this.Y(v) - this.Y(0)), positiva: v > 0 });
+               this.barre.push({ x: this.X(i) - larghezza / 2, w: larghezza, y: Math.min(this.Y(0), this.Y(v)), h: Math.abs(this.Y(v) - this.Y(0)), colore: (v > 0) ? this.coloreSopra : this.coloreSotto });
          });
          if (this.mediaMobile)
-            this.linee.push({ colore: '#e2e8f0', d: this.Percorso(MediaMobile(dati.serie[0].valori)), media: true });
+            this.linee.push({ colore: COLORE_MEDIA, d: this.Percorso(MediaMobile(dati.serie[0].valori)), media: true });
          return;
       }
-      for (const s of dati.serie)
+      // barre: una per serie, affiancate attorno alla partita; partono dallo zero (o dal fondo se la scala non lo comprende)
+      const gruppo = Math.min(28, 0.6 * (this.W - this.ML - this.MR) / dati.etichette.length);
+      const larghezza = gruppo / dati.serie.length;
+      const base = this.Y(Math.min(this.scala.max, Math.max(this.scala.min, 0)));
+      dati.serie.forEach((s, k) =>
       {
-         s.valori.forEach((v, i) => { if (v !== null) this.punti.push({ colore: s.colore, x: this.X(i), y: this.Y(v) }); });
-         this.linee.push(this.mediaMobile ? { colore: s.colore, d: this.Percorso(MediaMobile(s.valori)), media: true }
-                                          : { colore: s.colore, d: this.Percorso(s.valori), media: false });
-      }
+         if (this.stile === 'barre')
+            s.valori.forEach((v, i) =>
+            {
+               if (v !== null)
+                  this.barre.push({ x: this.X(i) - gruppo / 2 + k * larghezza, w: Math.max(1, larghezza - 1),
+                                    y: Math.min(base, this.Y(v)), h: Math.abs(base - this.Y(v)), colore: s.colore });
+            });
+         else
+         {
+            s.valori.forEach((v, i) => { if (v !== null) this.punti.push({ colore: s.colore, x: this.X(i), y: this.Y(v) }); });
+            this.linee.push({ colore: s.colore, d: this.Percorso(s.valori), media: false });
+         }
+         if (this.mediaMobile)
+            this.linee.push({ colore: (dati.serie.length === 1) ? COLORE_MEDIA : Schiarito(s.colore), d: this.Percorso(MediaMobile(s.valori)), media: true });
+      });
    }
 
 

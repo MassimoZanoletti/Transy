@@ -61,6 +61,7 @@
 
 .ac-linea-media {
    stroke-width: 2.5;
+   stroke-dasharray: 7 5;
 }
 
 /* anello del colore del fondo: i punti sovrapposti restano distinguibili */
@@ -70,7 +71,6 @@
 }
 
 /* con la media mobile i valori delle singole partite restano sullo sfondo */
-.ac-punto-tenue,
 .ac-barra-tenue {
    opacity: 0.55;
 }

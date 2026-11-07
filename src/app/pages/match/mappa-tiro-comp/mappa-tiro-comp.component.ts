@@ -15,6 +15,7 @@ import {PdfSaveService} from "../../../services/pdf-save.service";
 import { UnaAllaVolta } from '../../../common/una-alla-volta';
 import {CalcolaZone, CaricaImmagineCampo, PaginaZonePdf, TMappaZone} from "../../../common/zone-tiro";
 import {ZoneTiroCompComponent} from "../../../common/zone-tiro-comp/zone-tiro-comp.component";
+import {PreparaFontPdf} from "../../../common/font-pdf";
 
 
 // Mappa di tiro di un giocatore (un riquadro della griglia sotto la mappa di squadra)
@@ -138,7 +139,7 @@ export class MappaTiroCompComponent
       const pageWidth = 297;
       const pageHeight = 210;
       const margine = 5;
-      const font = 'helvetica';
+      const font = await PreparaFontPdf(pdf);
       const proporzione = CampoTiriComponent.ALTEZZA_CAMPO / CampoTiriComponent.LARGHEZZA_CAMPO;
       const mh = this.matchHeader;
       const partita = mh ? (mh.atHome ? `${mh.myTeamNome_lk} - ${mh.oppoTeamNome_lk}` : `${mh.oppoTeamNome_lk} - ${mh.myTeamNome_lk}`) : '';
@@ -279,7 +280,7 @@ export class MappaTiroCompComponent
       const testo = 'pallino: segnato, croce: sbagliato';
       const larghezzaVoce = 16;
       pdf.setFontSize(9);
-      pdf.setFont('helvetica', 'normal');
+      pdf.setFont(pdf.getFont().fontName, 'normal');
       let x = centro - (pdf.getTextWidth(testo) + 6 + voci.length * larghezzaVoce) / 2;
       pdf.text(testo, x, y);
       x += pdf.getTextWidth(testo) + 6;

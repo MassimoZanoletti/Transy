@@ -11,6 +11,15 @@ html, body {
    overflow: hidden; /* lo scroll della pagina è gestito internamente da .router-container */
 }
 
+/* Font dell'app: Rubik al posto di Inter (quella del tema PrimeNG).
+   Il tema è caricato dopo questo file e definisce le stesse regole su :root,
+   per questo si usa ":root:root" (specificità maggiore) invece di ":root". */
+:root:root {
+   --font-family: 'Rubik Variable', sans-serif;
+   font-family: var(--font-family);
+   font-feature-settings: normal; /* le "cv02/cv03..." del tema valgono solo per Inter */
+}
+
 /* 1. Stili del tema PrimeNG (obbligatorio per il look-and-feel) */
 /* Scegli uno dei temi dal pacchetto @primeng/themes. Esempio: */
 /* Altri esempi:

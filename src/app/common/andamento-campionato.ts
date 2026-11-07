@@ -132,7 +132,11 @@ export function ScalaY (dati: TDatiAndamento): { min: number, max: number, passo
    const grezzo = (max - min) / 5;
    const potenza = Math.pow(10, Math.floor(Math.log10(grezzo)));
    const passo = [1, 2, 5, 10].map(k => k * potenza).find(p => p >= grezzo) ?? 10 * potenza;
-   return { min: Math.floor(min / passo) * passo, max: Math.ceil(max / passo) * passo, passo };
+   // se il minimo cade esattamente sul fondo (e non è zero) si scende di un passo: altrimenti la sua barra sarebbe alta zero
+   let fondo = Math.floor(min / passo) * passo;
+   if ((!dati.barre) && (fondo > 0) && (Math.abs(fondo - min) < 1e-9))
+      fondo -= passo;
+   return { min: fondo, max: Math.ceil(max / passo) * passo, passo };
 }
 
 
@@ -180,7 +184,7 @@ export function DisegnaAndamentoPdf (pdf: any,
          lx += 10 + pdf.getTextWidth(s.nome);
       }
    if (mediaMobile)
-      pdf.text(`linee: media delle ultime ${MEDIA_MOBILE} partite`, lx, y - 3);
+      pdf.text(`barre: singola partita; tratteggio: media delle ultime ${MEDIA_MOBILE} partite`, lx, y - 3);
    // griglia
    pdf.setFontSize(7);
    for (let v = scala.min; v <= scala.max + 1e-9; v += scala.passo)
@@ -200,31 +204,38 @@ export function DisegnaAndamentoPdf (pdf: any,
       pdf.setTextColor(0, 0, 0);
       pdf.text(dati.esiti[i], sx(i), y + h + 7, { align: 'center' });
    }
+   // barre della singola partita (più chiare se c'è la media, così il tratteggio si vede), poi la media tratteggiata
+   const tenue = (c: [number, number, number]) => mediaMobile ? c.map(v => Math.round(v + (255 - v) * 0.45)) as [number, number, number] : c;
+   const gruppo = Math.min(8, 0.6 * w / Math.max(1, n));
    if (dati.barre)
    {
-      const larghezza = Math.min(8, 0.6 * w / Math.max(1, n));
       dati.serie[0].valori.forEach((v, i) =>
       {
          if ((v === null) || (v === 0))
             return;
-         pdf.setFillColor(...rgb((v > 0) ? COLORE_NOI_PDF : COLORE_LORO));
-         pdf.rect(sx(i) - larghezza / 2, Math.min(sy(0), sy(v)), larghezza, Math.abs(sy(v) - sy(0)), 'F');
+         pdf.setFillColor(...tenue(rgb((v > 0) ? COLORE_NOI_PDF : COLORE_LORO)));
+         pdf.rect(sx(i) - gruppo / 2, Math.min(sy(0), sy(v)), gruppo, Math.abs(sy(v) - sy(0)), 'F');
       });
       if (mediaMobile)
-         Spezzata(pdf, MediaMobile(dati.serie[0].valori), sx, sy, [30, 30, 30], 0.5);
+         Spezzata(pdf, MediaMobile(dati.serie[0].valori), sx, sy, [30, 30, 30], 0.5, true);
       return;
    }
-   for (const s of dati.serie)
+   // con più serie barre affiancate; partono dallo zero (o dal fondo se la scala non lo comprende)
+   const larghezza = gruppo / dati.serie.length;
+   const base = sy(Math.min(scala.max, Math.max(scala.min, 0)));
+   dati.serie.forEach((s, k) =>
    {
-      const colore = rgb(ColorePdf(s.colore));
-      // valori della partita: pallini (e linea sottile se senza media mobile)
-      if (!mediaMobile)
-         Spezzata(pdf, s.valori, sx, sy, colore, 0.4);
-      pdf.setFillColor(...colore);
-      s.valori.forEach((v, i) => { if (v !== null) pdf.circle(sx(i), sy(v), mediaMobile ? 0.7 : 0.9, 'F'); });
-      if (mediaMobile)
-         Spezzata(pdf, MediaMobile(s.valori), sx, sy, colore, 0.6);
-   }
+      pdf.setFillColor(...tenue(rgb(ColorePdf(s.colore))));
+      s.valori.forEach((v, i) =>
+      {
+         if ((v !== null) && (Math.abs(sy(v) - base) > 0.01))
+            pdf.rect(sx(i) - gruppo / 2 + k * larghezza, Math.min(base, sy(v)), Math.max(0.3, larghezza - 0.3), Math.abs(base - sy(v)), 'F');
+      });
+   });
+   // media: grigio scuro con una sola serie (il bianco del video su carta non si vede), altrimenti nel colore della serie
+   if (mediaMobile)
+      for (const s of dati.serie)
+         Spezzata(pdf, MediaMobile(s.valori), sx, sy, (dati.serie.length === 1) ? [30, 30, 30] : rgb(ColorePdf(s.colore)), 0.6, true);
 }
 
 
@@ -233,10 +244,42 @@ function Spezzata (pdf: any,
                    sx: (i: number) => number,
                    sy: (v: number) => number,
                    colore: [number, number, number],
-                   spessore: number): void
+                   spessore: number,
+                   tratteggio: boolean = false): void
 {
    pdf.setDrawColor(...colore);
    pdf.setLineWidth(spessore);
+   // tratteggio come a video; per una spezzata continua si disegna in un'unica "lines"
+   if (tratteggio)
+   {
+      pdf.setLineDashPattern([1.6, 1.1], 0);
+      let tratto: number[][] = [];
+      let inizio: [number, number] | null = null;
+      const chiudi = () =>
+      {
+         if (inizio && tratto.length > 0)
+            pdf.lines(tratto, inizio[0], inizio[1], [1, 1], 'S', false);
+         tratto = [];
+         inizio = null;
+      };
+      valori.forEach((v, i) =>
+      {
+         if (v === null)
+            return chiudi();
+         if (!inizio)
+            inizio = [sx(i), sy(v)];
+         else
+         {
+            const prec = valori[i - 1];
+            if (prec === null)
+               return;
+            tratto.push([sx(i) - sx(i - 1), sy(v) - sy(prec)]);
+         }
+      });
+      chiudi();
+      pdf.setLineDashPattern([], 0);
+      return;
+   }
    for (let i = 1; i < valori.length; i++)
    {
       const a = valori[i - 1];

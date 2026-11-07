@@ -76,9 +76,9 @@
                         </span>
                      </td>
                      <td class="q-num q-sep">{{ Possessi(q) }}</td>
-                     <td class="q-num">{{ Num(Rating(q, q.noi.punti)) }}</td>
-                     <td class="q-num">{{ Num(Rating(q, q.loro.punti)) }}</td>
-                     <td class="q-num" [class.q-positivo]="(Net(q) ?? 0) > 0" [class.q-negativo]="(Net(q) ?? 0) < 0">{{ Num(Net(q), true) }}</td>
+                     <td class="q-num" [class.q-incerto]="!Affidabile(q)">{{ Num(Rating(q, q.noi.punti, true)) }}</td>
+                     <td class="q-num" [class.q-incerto]="!Affidabile(q)">{{ Num(Rating(q, q.loro.punti, true)) }}</td>
+                     <td class="q-num" [class.q-incerto]="!Affidabile(q)" [class.q-positivo]="(Net(q) ?? 0) > 0" [class.q-negativo]="(Net(q) ?? 0) < 0">{{ Num(Net(q, true), true) }}</td>
                   </tr>
                }
             </tbody>
@@ -98,6 +98,6 @@
       {
          <span class="q-nota">{{ filtrati.length }} di {{ quintetti.length }} quintetti.</span>
       }
-      <span class="q-nota">In ordine di minuti giocati insieme. Barra del +/-: rossa positivo (a nostro favore), azzurra negativo.</span>
+      <span class="q-nota">In ordine di minuti giocati insieme. Barra del +/-: verde positivo (a nostro favore), rossa negativo.</span>
    </div>
 }
