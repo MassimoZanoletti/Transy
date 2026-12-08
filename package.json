@@ -10,6 +10,7 @@
     "build": ".bin\\build.bat",
     "start": ".bin\\start.bat",
     "production": ".bin\\production.bat",
+    "publish": ".bin\\publish.bat",
     "serve": "ng serve",
     "lint": "ng lint"
   },
