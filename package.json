@@ -1,8 +1,8 @@
 {
   "name": "TRANSY",
-  "version": "1.1.2.611071",
+  "version": "1.1.3.612081",
   "copyrights": "© 2025/2027 by Massimo Zanoletti",
-  "comp_date": "2026-11-07",
+  "comp_date": "2026-12-08",
   "scripts": {
     "clean": ".bin\\clean.bat",
     "install": "",

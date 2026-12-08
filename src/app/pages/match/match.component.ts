@@ -605,16 +605,11 @@ export class MatchComponent implements OnInit, OnDestroy, AfterViewInit
       //
       await this.CreateBenchComponents();
       //
-      this.MyFieldPlayers.push (this.compMyField1);
-      this.MyFieldPlayers.push (this.compMyField2);
-      this.MyFieldPlayers.push (this.compMyField3);
-      this.MyFieldPlayers.push (this.compMyField4);
-      this.MyFieldPlayers.push (this.compMyField5);
-      this.OppoFieldPlayers.push (this.compOppoField1);
-      this.OppoFieldPlayers.push (this.compOppoField2);
-      this.OppoFieldPlayers.push (this.compOppoField3);
-      this.OppoFieldPlayers.push (this.compOppoField4);
-      this.OppoFieldPlayers.push (this.compOppoField5);
+      // Riassegnati (non accodati): l'inizializzazione si ripete nella stessa sessione (es. dopo il salvataggio
+      // di intestazione o roster di una nuova partita) e con push gli slot finivano duplicati. In
+      // UpdateTeamFieldPlayers i doppioni (indici 5..9) ricevevano null e svuotavano il campo appena riempito.
+      this.MyFieldPlayers = [this.compMyField1, this.compMyField2, this.compMyField3, this.compMyField4, this.compMyField5];
+      this.OppoFieldPlayers = [this.compOppoField1, this.compOppoField2, this.compOppoField3, this.compOppoField4, this.compOppoField5];
       //
       if (matchGlobs.currMatch != null)
       {
