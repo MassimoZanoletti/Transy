@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>BBS API Tester</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --border: #d8dce1;
+    --text: #1c2126;
+    --muted: #6b7280;
+    --accent: #2563eb;
+    --danger: #dc2626;
+    --danger-bg: #fef2f2;
+    --ok-bg: #f0fdf4;
+    --mono: "Consolas", "SFMono-Regular", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171a;
+      --panel: #1d2127;
+      --border: #333941;
+      --text: #e6e8eb;
+      --muted: #9aa1ab;
+      --danger-bg: #2a1414;
+      --ok-bg: #10240f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  header h1 {
+    font-size: 16px;
+    margin: 0;
+    white-space: nowrap;
+  }
+  header .baseurl-wrap {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    flex: 1;
+    min-width: 260px;
+  }
+  header .baseurl-wrap > label {
+    padding-top: 6px;
+  }
+  header .baseurl-col {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 1;
+  }
+  header input[type=text] {
+    flex: 1;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+  }
+  header .baseurl-hint {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  header .status {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .warning {
+    background: var(--danger-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 20px;
+    font-size: 13px;
+  }
+  main {
+    max-width: 1100px;
+    margin: 20px auto;
+    padding: 0 16px 60px;
+  }
+  details.resource {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  details.resource > summary {
+    cursor: pointer;
+    padding: 12px 16px;
+    font-weight: 600;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  details.resource > summary::-webkit-details-marker { display: none; }
+  details.resource > summary .file {
+    font-weight: 400;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .resource-body {
+    padding: 0 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  fieldset.op {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  fieldset.op.destructive {
+    border-color: #ff0000;
+  }
+  fieldset.op.readonly {
+    border-color: #00ff00;
+  }
+  fieldset.op legend {
+    padding: 0 6px;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  fieldset.op .desc {
+    color: var(--muted);
+    font-size: 12px;
+    margin: -4px 0 10px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    padding: 1px 6px;
+    border-radius: 999px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .badge.destructive {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
+  }
+  .params {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .param {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 160px;
+  }
+  .param.json-param {
+    flex-basis: 100%;
+  }
+  .param label {
+    font-size: 12px;
+    font-family: var(--mono);
+  }
+  .param label .req {
+    color: var(--danger);
+  }
+  .param label .opt {
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .param input, .param textarea {
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .param textarea {
+    min-height: 220px;
+    resize: vertical;
+    white-space: pre;
+  }
+  .op-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  button.send {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 7px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  button.send:hover { filter: brightness(1.08); }
+  fieldset.op.destructive button.send {
+    background: var(--danger);
+  }
+  .url-preview {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    word-break: break-all;
+  }
+  .result {
+    margin-top: 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    padding: 8px;
+  }
+  .result .meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .result .meta .http-ok { color: #16a34a; }
+  .result .meta .http-err { color: var(--danger); }
+  .result pre {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: var(--mono);
+    font-size: 12px;
+    max-height: 320px;
+    overflow: auto;
+  }
+  .empty-result {
+    color: var(--muted);
+    font-style: italic;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>BBS API Tester</h1>
+  <div class="baseurl-wrap">
+    <label for="baseUrl" style="white-space:nowrap;font-size:12px;color:var(--muted);">URL base</label>
+    <div class="baseurl-col">
+      <input type="text" id="baseUrl" placeholder="https://tuodominio.it/percorso/">
+      <span class="baseurl-hint">Esempio: https://www.basketsarezzo.com/code/backend/bbs</span>
+    </div>
+  </div>
+  <span class="status" id="baseUrlStatus"></span>
+</header>
+
+<div class="warning">
+  Attenzione: questa pagina chiama le API reali sul server remoto configurato sopra, che si appoggia al database di produzione. Le operazioni contrassegnate come <strong>DESTRUCTIVE</strong> (add / edit / delete e simili) modificano dati reali e chiederanno conferma prima dell'invio.
+</div>
+
+<main id="app"></main>
+
+<script>
+const JSON_TEMPLATES = {
+  matchheader: {
+    phaseid_link: 1, myteamid_link: 1, oppoteamid_link: 5, title: "",
+    matchnumber: 0, matchdate: "26/09/2025", athome: true,
+    arbitro1: "", arbitro2: "",
+    mycoach1id_link: 0, mycoach2id_link: 0, oppocoach1id_link: 0, oppocoach2id_link: 0,
+    myteamdelta: 0, oppoteamdelta: 0,
+    myteamcolor: "#FFFFFF", oppoteamcolor: "#0077FF",
+    location: "", giornata: "",
+    myteamtimeout: "ooooooooo", oppoteamtimeout: "ooooooooo",
+    matchstatus: "", matcheventsfile: "", matchdatafile: "",
+    myteamincampo: "", oppoteamincampo: "",
+    myteampoints: 0, oppoteampoints: 0, exportedfile: ""
+  },
+  matchroster: {
+    matchheaderid_link: 0, playerid_link: 0, playnumber: "",
+    capitano: false, ismyteam: false, quintetto: false,
+    dbgmatch: "", dbgplayer: "", type: ""
+  },
+  quarto: {
+    matchheaderid_link: 0, num: 0, isregular: true, status: "NOTPLAYED",
+    myteamstartpoint: 0, oppoteamstartpoint: 0,
+    myteamcurrpoint: 0, oppoteamcurrpoint: 0,
+    myteamfouls: 0, oppoteamfouls: 0,
+    myteambonus: false, oppoteambonus: false,
+    timeremaining: 600
+  },
+  matchevent: {
+    matchheaderid_link: 0, quarterid_link: 0, timeremaining: 600,
+    eventtype: "SHOT", ismyteam: true,
+    playerid_link: 0, player2id_link: 0,
+    subtype: "", shottype: "FIELD_2", made: true, points: 2,
+    ftawarded: 0, courtx: 0, courty: 0, extra: ""
+  }
+};
+
+function tpl(name) { return JSON.stringify(JSON_TEMPLATES[name], null, 2); }
+
+const p = (name, required, type) => ({ name, required, type: type || "text" });
+const jsonP = (template) => ({ name: "data", required: false, type: "json", template });
+
+const APIS = [
+  {
+    id: "tenant", file: "api_tenant.php", label: "Tenant",
+    operations: [
+      { op: "all", desc: "Elenca tutti i tenant", params: [] },
+      { op: "count", desc: "Conta i tenant", params: [] },
+      { op: "single", desc: "Recupera un tenant", params: [p("id", true, "number")] },
+      { op: "edit", desc: "Modifica un tenant", destructive: true, params: [p("id", true, "number"), p("nome", false)] },
+      { op: "add", desc: "Crea un nuovo tenant", destructive: true, params: [p("nome", false)] },
+      { op: "delete", desc: "Elimina un tenant", destructive: true, params: [p("id", true, "number")] }
+    ]
+  },
+  {
+    id: "users", file: "api_users.php", label: "Users",
+    operations: [
+      { op: "all", desc: "Elenca tutti gli utenti", params: [] },
+      { op: "count", desc: "Conta gli utenti", params: [] },
+      { op: "single", desc: "Recupera un utente", params: [p("id", true, "number")] },
+      { op: "edit", desc: "Modifica un utente", destructive: true, params: [p("id", true, "number"), p("nome", false), p("password", false), p("ruolo_desc", false), p("ruolo_attrib", false)] },
+      { op: "add", desc: "Crea un nuovo utente", destructive: true, params: [p("nome", false), p("password", false), p("ruolo_desc", false), p("ruolo_attrib", false)] },
+      { op: "delete", desc: "Elimina un utente", destructive: true, params: [p("id", true, "number")] }
+    ]
+  },
+  {
+    id: "seasons", file: "api_seasons.php", label: "Seasons",
+    operations: [
+      { op: "all", desc: "Elenca le stagioni", params: [p("tenant", false, "number")] },
+      { op: "count", desc: "Conta le stagioni", params: [p("tenant", false, "number")] },
+      { op: "single", desc: "Recupera una stagione", params: [p("id", true, "number")] },
+      { op: "edit", desc: "Modifica una stagione", destructive: true, params: [p("id", true, "number"), p("nome", false), p("abbrev", false), p("tenantid_link", false, "number")] },
+      { op: "add", desc: "Crea una nuova stagione", destructive: true, params: [p("nome", false), p("abbrev", false), p("tenantid_link", false, "number")] },
+      { op: "delete", desc: "Elimina una stagione", destructive: true, params: [p("id", true, "number")] }
+    ]
+  },
+  {
+    id: "champs", file: "api_champs.php", label: "Champs (campionati)",
+    operations: [
+      { op: "all", desc: "Elenca i campionati", params: [p("season", false, "number")] },
+      { op: "count", desc: "Conta i campionati", params: [p("season", false, "number")] },
+      { op: "single", desc: "Recupera un campionato", params: [p("id", true, "number")] },
+      { op: "edit", desc: "Modifica un campionato", destructive: true, params: [p("id", true, "number"), p("nome", false), p("abbrev", false), p("seasonid_link", false, "number")] },
+      { op: "add", desc: "Crea un nuovo campionato", destructive: true, params: [p("nome", false), p("abbrev", false), p("seasonid_link", false, "number")] },
+      { op: "delete", desc: "Elimina un campionato", destructive: true, params: [p("id", true, "number")] }
+    ]
+  },
+  {
+    id: "phase", file: "api_phase.php", label: "Phase (fasi)",
+    operations: [
+      { op: "all", desc: "Elenca le fasi", params: [p("champ", false, "number")] },
+      { op: "count", desc: "Conta le fasi", params: [p("champ", false, "number")] },
+      { op: "single", desc: "Recupera una fase", params: [p("id", true, "number")] },
+      { op: "edit", desc: "Modifica una fase", destructive: true, params: [p("id", true, "number"), p("nome", false), p("abbrev", false), p("exportfolder", false), p("champid_link", false, "number")] },
+      { op: "add", desc: "Crea una nuova fase", destructive: true, params: [p("nome", false), p("abbrev", false), p("exportfolder", false), p("champid_link", false, "number")] },
+      { op: "delete", desc: "Elimina una fase", destructive: true, params: [p("id", true, "number")] }
+    ]
+  },
+  {
+    id: "team", file: "api_team.php", label: "Team (squadre)",
+    operations: [
+      { op: "all", desc: "Elenca le squadre", params: [p("champ", false, "number")] },
+      { op: "count", desc: "Conta le squadre", params: [p("champ", false, "number")] },
+      { op: "single", desc: "Recupera una squadra", params: [p("id", true, "number")] },
+      { op: "edit", desc: "Modifica una squadra", destructive: true, params: [p("id", true, "number"), p("nome", false), p("abbrev", false), p("logo", false), p("champid_link", false, "number")] },
+      { op: "add", desc: "Crea una nuova squadra", destructive: true, params: [p("nome", false), p("abbrev", false), p("logo", false), p("champid_link", false, "number")] },
+      { op: "delete", desc: "Elimina una squadra", destructive: true, params: [p("id", true, "number")] }
+    ]
+  },
+  {
+    id: "coach", file: "api_coach.php", label: "Coach (allenatori)",
+    operations: [
+      { op: "all", desc: "Elenca gli allenatori", params: [p("team", false, "number")] },
+      { op: "count", desc: "Conta gli allenatori", params: [p("team", false, "number")] },
+      { op: "single", desc: "Recupera un allenatore", params: [p("id", true, "number")] },
+      { op: "edit", desc: "Modifica un allenatore", destructive: true, params: [p("id", true, "number"), p("nome", false), p("teamid_link", false, "number")] },
+      { op: "add", desc: "Crea un nuovo allenatore", destructive: true, params: [p("nome", false), p("teamid_link", false, "number")] },
+      { op: "addoredit", desc: "Crea o modifica (in base al nome+squadra)", destructive: true, params: [p("nome", false), p("teamid_link", false, "number")] },
+      { op: "delete", desc: "Elimina un allenatore", destructive: true, params: [p("id", true, "number")] }
+    ]
+  },
+  {
+    id: "player", file: "api_player.php", label: "Player (giocatori)",
+    operations: [
+      { op: "all", desc: "Elenca i giocatori", params: [p("team", false, "number")] },
+      { op: "count", desc: "Conta i giocatori", params: [p("team", false, "number")] },
+      { op: "single", desc: "Recupera un giocatore", params: [p("id", true, "number")] },
+      { op: "edit", desc: "Modifica un giocatore", destructive: true, params: [p("id", true, "number"), p("cognome", false), p("nome", false), p("nomedisp", false), p("anno", false, "number"), p("ruolo", false), p("numero", false, "number"), p("altezza", false, "number"), p("foto", false), p("teamid_link", false, "number")] },
+      { op: "add", desc: "Crea un nuovo giocatore", destructive: true, params: [p("cognome", false), p("nome", false), p("nomedisp", false), p("anno", false, "number"), p("ruolo", false), p("numero", false, "number"), p("altezza", false, "number"), p("foto", false), p("teamid_link", false, "number")] },
+      { op: "delete", desc: "Elimina un giocatore", destructive: true, params: [p("id", true, "number")] }
+    ]
+  },
+  {
+    id: "matchheader", file: "api_matchheader.php", label: "MatchHeader (partite)",
+    operations: [
+      { op: "all", desc: "Elenca le partite", params: [p("phase", false, "number")] },
+      { op: "count", desc: "Conta le partite", params: [p("phase", false, "number")] },
+      { op: "single", desc: "Recupera una partita", params: [p("id", true, "number")] },
+      { op: "edit", desc: "Modifica una partita (payload JSON completo)", destructive: true, params: [p("id", true, "number"), jsonP(tpl("matchheader"))] },
+      { op: "add", desc: "Crea una nuova partita (payload JSON completo)", destructive: true, params: [jsonP(tpl("matchheader"))] },
+      { op: "delete", desc: "Elimina una partita", destructive: true, params: [p("id", true, "number")] }
+    ]
+  },
+  {
+    id: "matchroster", file: "api_matchroster.php", label: "MatchRoster (roster partita)",
+    operations: [
+      { op: "all", desc: "Elenca le righe di roster", params: [p("match", false, "number")] },
+      { op: "count", desc: "Conta le righe di roster", params: [p("match", false, "number")] },
+      { op: "single", desc: "Recupera una riga di roster", params: [p("id", true, "number")] },
+      { op: "edit", desc: "Modifica una riga di roster (payload JSON)", destructive: true, params: [p("id", true, "number"), jsonP(tpl("matchroster"))] },
+      { op: "add", desc: "Crea una riga di roster (payload JSON)", destructive: true, params: [jsonP(tpl("matchroster"))] },
+      { op: "delete", desc: "Elimina una riga di roster", destructive: true, params: [p("id", true, "number")] },
+      { op: "deleteroster", desc: "Elimina tutto il roster di una partita", destructive: true, params: [p("matchheaderid", true, "number"), p("myteam", false, "number")] }
+    ]
+  },
+  {
+    id: "quarto", file: "api_quarto.php", label: "Quarto (quarti/periodi)",
+    operations: [
+      { op: "all", desc: "Elenca i quarti", params: [p("match", false, "number")] },
+      { op: "count", desc: "Conta i quarti", params: [p("match", false, "number")] },
+      { op: "single", desc: "Recupera un quarto", params: [p("id", true, "number")] },
+      { op: "edit", desc: "Modifica un quarto (payload JSON)", destructive: true, params: [p("id", true, "number"), jsonP(tpl("quarto"))] },
+      { op: "add", desc: "Crea un quarto (payload JSON)", destructive: true, params: [jsonP(tpl("quarto"))] },
+      { op: "delete", desc: "Elimina un quarto", destructive: true, params: [p("id", true, "number")] },
+      { op: "deletequarter", desc: "Elimina tutti i quarti di una partita", destructive: true, params: [p("matchheaderid", true, "number")] }
+    ]
+  },
+  {
+    id: "matchevent", file: "api_matchevent.php", label: "MatchEvent (eventi partita, play-by-play)",
+    operations: [
+      { op: "all", desc: "Elenca gli eventi, in ordine di gioco", params: [p("match", false, "number"), p("quarter", false, "number")] },
+      { op: "count", desc: "Conta gli eventi di una partita", params: [p("match", false, "number")] },
+      { op: "single", desc: "Recupera un evento", params: [p("id", true, "number")] },
+      { op: "edit", desc: "Modifica un evento (payload JSON; non sposta seq/quarto/partita)", destructive: true, params: [p("id", true, "number"), jsonP(tpl("matchevent"))] },
+      { op: "add", desc: "Registra un evento live: append in coda, seq calcolato in automatico", destructive: true, params: [jsonP(tpl("matchevent"))] },
+      { op: "insert", desc: "Recupero postumo: inserisce l'evento al timeremaining indicato, ricalcolando seq", destructive: true, params: [jsonP(tpl("matchevent"))] },
+      { op: "delete", desc: "Elimina un evento", destructive: true, params: [p("id", true, "number")] },
+      { op: "deletematch", desc: "Elimina tutti gli eventi di una partita", destructive: true, params: [p("matchheaderid", true, "number")] }
+    ]
+  }
+];
+
+const app = document.getElementById("app");
+const baseUrlInput = document.getElementById("baseUrl");
+const baseUrlStatus = document.getElementById("baseUrlStatus");
+
+function loadBaseUrl() {
+  try { return localStorage.getItem("bbs_testapp_baseurl") || ""; }
+  catch (e) { return ""; }
+}
+function saveBaseUrl(v) {
+  try { localStorage.setItem("bbs_testapp_baseurl", v); } catch (e) {}
+}
+baseUrlInput.value = loadBaseUrl();
+baseUrlInput.addEventListener("change", () => {
+  saveBaseUrl(baseUrlInput.value.trim());
+  baseUrlStatus.textContent = "salvato";
+  setTimeout(() => baseUrlStatus.textContent = "", 1500);
+});
+
+function buildUrl(file, op, values) {
+  const base = baseUrlInput.value.trim();
+  const path = base ? base.replace(/\/+$/, "") + "/" + file : file;
+  const qs = new URLSearchParams();
+  qs.set("operation", op);
+  for (const [k, v] of Object.entries(values)) {
+    if (v !== "" && v !== null && v !== undefined) qs.set(k, v);
+  }
+  return path + "?" + qs.toString();
+}
+
+function el(tag, attrs, children) {
+  const e = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (k === "text") e.textContent = v;
+    else if (k === "html") e.innerHTML = v;
+    else e.setAttribute(k, v);
+  }
+  if (children) for (const c of children) if (c) e.appendChild(c);
+  return e;
+}
+
+function renderOperation(resource, opDef) {
+  const fs = el("fieldset", {});
+  fs.className = "op" + (opDef.destructive ? " destructive" : " readonly");
+  const legend = el("legend", {});
+  legend.append(opDef.op);
+  if (opDef.destructive) legend.appendChild(el("span", { class: "badge destructive", text: "DESTRUCTIVE" }));
+  fs.appendChild(legend);
+  fs.appendChild(el("div", { class: "desc", text: opDef.desc }));
+
+  const paramsWrap = el("div", { class: "params" });
+  const inputs = {};
+  for (const param of opDef.params) {
+    const wrap = el("div", { class: "param" + (param.type === "json" ? " json-param" : "") });
+    const label = el("label", { for: `${resource.id}-${opDef.op}-${param.name}` });
+    label.append(param.name + " ");
+    label.appendChild(el("span", { class: param.required ? "req" : "opt", text: param.required ? "(obbligatorio)" : "(opzionale)" }));
+    wrap.appendChild(label);
+    let input;
+    if (param.type === "json") {
+      input = el("textarea", { id: `${resource.id}-${opDef.op}-${param.name}` });
+      input.value = param.template || "";
+    } else {
+      input = el("input", { id: `${resource.id}-${opDef.op}-${param.name}`, type: param.type === "number" ? "number" : "text" });
+    }
+    wrap.appendChild(input);
+    paramsWrap.appendChild(wrap);
+    inputs[param.name] = input;
+  }
+  if (opDef.params.length > 0) fs.appendChild(paramsWrap);
+
+  const actions = el("div", { class: "op-actions" });
+  const sendBtn = el("button", { class: "send", type: "button", text: "Invia" });
+  actions.appendChild(sendBtn);
+  const urlPreview = el("div", { class: "url-preview" });
+  fs.appendChild(actions);
+  fs.appendChild(urlPreview);
+
+  const result = el("div", { class: "result" });
+  const resultInner = el("div", { class: "empty-result", text: "Nessuna chiamata effettuata." });
+  result.appendChild(resultInner);
+  fs.appendChild(result);
+
+  function currentValues() {
+    const values = {};
+    for (const [name, inputEl] of Object.entries(inputs)) values[name] = inputEl.value;
+    return values;
+  }
+  function refreshPreview() {
+    urlPreview.textContent = buildUrl(resource.file, opDef.op, currentValues());
+  }
+  for (const inputEl of Object.values(inputs)) inputEl.addEventListener("input", refreshPreview);
+  baseUrlInput.addEventListener("input", refreshPreview);
+  refreshPreview();
+
+  sendBtn.addEventListener("click", async () => {
+    const values = currentValues();
+    for (const param of opDef.params) {
+      if (param.required && !values[param.name]) {
+        alert(`Il parametro "${param.name}" è obbligatorio.`);
+        return;
+      }
+      if (param.type === "json" && values[param.name]) {
+        try { JSON.parse(values[param.name]); }
+        catch (e) { alert(`Il campo "${param.name}" non è un JSON valido: ${e.message}`); return; }
+      }
+    }
+    if (opDef.destructive) {
+      const ok = confirm(`Questa operazione (${resource.file} → ${opDef.op}) modifica dati reali sul database di produzione. Procedere?`);
+      if (!ok) return;
+    }
+    const url = buildUrl(resource.file, opDef.op, values);
+    sendBtn.disabled = true;
+    sendBtn.textContent = "Invio...";
+    resultInner.className = "";
+    resultInner.textContent = "";
+    result.innerHTML = "";
+    const meta = el("div", { class: "meta" });
+    const pre = el("pre", {});
+    result.appendChild(meta);
+    result.appendChild(pre);
+    const t0 = performance.now();
+    try {
+      const resp = await fetch(url, { method: "GET" });
+      const elapsed = Math.round(performance.now() - t0);
+      const text = await resp.text();
+      const statusClass = resp.ok ? "http-ok" : "http-err";
+      meta.innerHTML = `<span class="${statusClass}">HTTP ${resp.status}</span><span>${elapsed} ms</span>`;
+      try {
+        const parsed = JSON.parse(text);
+        pre.textContent = JSON.stringify(parsed, null, 2);
+      } catch (e) {
+        pre.textContent = text || "(risposta vuota)";
+      }
+    } catch (err) {
+      meta.innerHTML = `<span class="http-err">Errore di rete / CORS</span>`;
+      pre.textContent = String(err);
+    } finally {
+      sendBtn.disabled = false;
+      sendBtn.textContent = "Invia";
+    }
+  });
+
+  return fs;
+}
+
+function renderResource(resource) {
+  const details = el("details", { class: "resource" });
+  const summary = el("summary", {});
+  summary.append(resource.label + " ");
+  summary.appendChild(el("span", { class: "file", text: resource.file }));
+  details.appendChild(summary);
+  const body = el("div", { class: "resource-body" });
+  for (const opDef of resource.operations) body.appendChild(renderOperation(resource, opDef));
+  details.appendChild(body);
+  return details;
+}
+
+for (const resource of APIS) app.appendChild(renderResource(resource));
+</script>
+</body>
+</html>

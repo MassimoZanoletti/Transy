@@ -11,6 +11,7 @@
     "start": ".bin\\start.bat",
     "production": ".bin\\production.bat",
     "publish": ".bin\\publish.bat",
+    "publish-php": ".bin\\publish-php.bat",
     "serve": "ng serve",
     "lint": "ng lint"
   },

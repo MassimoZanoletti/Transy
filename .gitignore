@@ -43,3 +43,10 @@ Thumbs.db
 
 # Credenziali di pubblicazione (vedi .bin/publish.bat)
 /.bin/publish.config
+
+# Backend PHP: il repository e' pubblico, quindi niente password del database (modello in php/database.php.example)
+# e niente script di importazione con i dati di giocatori e partite
+/php/database.php
+/php/sql/*_import_*.sql
+/php/sql/*_import_*.sql.gz
+/php/sql/migrazione_bsde/*.json

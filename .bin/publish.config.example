@@ -7,5 +7,7 @@ USER=
 PASSWORD=
 # Cartella remota di destinazione, relativa alla radice FTP
 REMOTE_DIR=/www.basketsarezzo.com/code/bbs
+# Cartella remota dei sorgenti PHP (publish-php.bat); se manca vale questa
+REMOTE_DIR_PHP=/www.basketsarezzo.com/code/backend/bbs
 # yes = FTPS (FTP cifrato con TLS, consigliato); no = FTP semplice
 TLS=yes

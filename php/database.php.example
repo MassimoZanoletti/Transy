@@ -1,0 +1,39 @@
+
+<?php
+   // Modello: copiare in database.php (escluso da git) e inserire le credenziali
+   // costanti per database
+   $host       = "INDIRIZZO_SERVER_MYSQL";
+   $username   = "UTENTE";
+   $password   = "PASSWORD";
+   $db_name    = "NOME_DATABASE";
+
+   // nomi tabelle del database
+   $tbl_users           = "bbs_users";
+   $tbl_tenant          = "bbs_tenant";
+   $tbl_bench           = "bbs_bench";
+   $tbl_champ           = "bbs_champ";
+   $tbl_coach           = "bbs_coach";
+   $tbl_log             = "bbs_log";
+   $tbl_matchheader     = "bbs_matchheader";
+   $tbl_matchroster     = "bbs_matchroster";
+   $tbl_seasons         = "bbs_seasons";
+   $tbl_phase           = "bbs_phase";
+   $tbl_player          = "bbs_player";
+   $tbl_team            = "bbs_team";
+   $tbl_quarter         = "bbs_quarter";
+   $tbl_matchevent      = "bbs_matchevent";
+
+   try
+   {
+      // charset=utf8mb4: le tabelle sono utf8mb4 (sql/2026-09-28_utf8mb4.sql); senza, la connessione era latin1
+      $pdo = new PDO("mysql:host=" . $host . ";dbname=" . $db_name . ";charset=utf8mb4", $username, $password);
+      $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+   }
+   catch(PDOException $e)
+   {
+      $errMsg = str_replace($password, "??????", $e->getMessage());
+      print "Errore di connessione al database: " . $errMsg;
+      die("Errore di connessione al database: " . $errMsg);
+   }
+?>
+
